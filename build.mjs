@@ -19,6 +19,10 @@ const modules = new Set(
     .filter((x) => x.startsWith("node_modules/"))
     .map((x) => x.split("/")[1]),
 );
+for (const file of ["LICENSE", "THIRD_PARTY_NOTICES"]) {
+  const notice = readFileSync(file, "utf8").replaceAll("*/", "* /");
+  appendFileSync(folder + "/main.js", "\n/* " + file + "\n" + notice + "*/\n");
+}
 for (const name of modules) {
   const license = { "uc.micro": "LICENSE.txt", "punycode.js": "LICENSE-MIT.txt" }[name] ?? "LICENSE";
   const text = readFileSync("node_modules/" + name + "/" + license, "utf8");

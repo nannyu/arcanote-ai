@@ -1,22 +1,49 @@
-MIT License
-
+Arcanote AI Noncommercial License 1.0
 Copyright (c) 2026 Arcanote AI contributors (formerly Scroll AI contributors)
-Copyright (c) 2026 xnohat (adapted web editor modules)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope
+These terms cover the original Arcanote AI code and documentation distributed
+with this license, to the extent the copyright holders control those rights.
+They do not change rights granted under earlier licenses. In particular,
+copies released as 0.3.2 and 0.3.3 under MIT remain available under MIT.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. Noncommercial permission
+You may use, copy, modify and redistribute the covered material, in source or
+compiled form, free of charge for noncommercial purposes. Retain this license,
+the copyright notices and applicable third-party notices in all copies and
+substantial portions. Identify modifications when sharing a modified version.
+You may only pass on the covered material under these terms unless separately
+authorized. Personal study, hobbies and noncommercial teaching or research
+are examples of permitted uses.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. Commercial permission
+Commercial use requires prior, separate written permission from the relevant
+copyright holders or their authorized representative. This applies to modified
+and unmodified copies. Commercial use includes internal use in a for-profit
+business, use to perform paid work for a client, selling or licensing copies
+for compensation, and integrating the software into a commercial product,
+hosted service or paid offering. Personal, noncommercial use by an employee
+outside business activities is permitted. Using a paid third-party AI provider
+does not by itself make a use commercial.
+
+Request permission at https://github.com/nannyu/arcanote-ai/issues/new
+using the title "Commercial license request". Describe the intended use
+without posting confidential information. A request alone grants no rights.
+
+4. Distribution platforms
+GitHub and Obsidian may host, scan, test, index and distribute the official
+unmodified plugin and associated source and documentation for free access
+through their respective services. This permission does not grant commercial
+use rights to recipients.
+
+5. Third-party material
+Third-party material remains under its own licenses. See THIRD_PARTY_NOTICES
+for the WebObsidian MIT notice and the bundled JavaScript for dependency
+notices. Nothing here restricts independent rights under those licenses.
+
+6. Disclaimer
+THE COVERED MATERIAL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE COPYRIGHT
+HOLDERS AND CONTRIBUTORS ARE NOT LIABLE FOR CLAIMS, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE MATERIAL OR ITS USE.

@@ -2,7 +2,7 @@
 
 Chat about a selection or a few notes. Turn a Markdown page into an editable conversation with its own model, role and instructions. Works in the native Obsidian editor with English and Simplified Chinese controls.
 
-[Download the latest release](https://github.com/nannyu/arcanote-ai/releases/latest) · [中文说明](README.zh-CN.md) · [MIT license](LICENSE)
+[Download the latest release](https://github.com/nannyu/arcanote-ai/releases/latest) · [中文说明](README.zh-CN.md) · [Free for noncommercial use](LICENSE) · [Request commercial permission](https://github.com/nannyu/arcanote-ai/issues/new?title=Commercial%20license%20request)
 
 ![Smart note in the native editor](docs/note.png)
 
@@ -95,4 +95,6 @@ The desktop test launches a new temporary profile, a synthetic vault and a loopb
 
 ## License and attribution
 
-MIT. The editor, page conversation and preview modules adapt code from [WebObsidian by xnohat](https://github.com/xnohat/webobsidian), with attribution in [LICENSE](LICENSE). The build appends notices for bundled dependencies, including DOMPurify (Apache-2.0) and markdown-it (MIT), to the JavaScript file.
+The source is available under the [Arcanote AI Noncommercial License 1.0](LICENSE). Noncommercial use, modification and redistribution are free under its terms. Internal use by a for-profit business, paid client work, and commercial products or services require prior written permission. [Request a commercial license](https://github.com/nannyu/arcanote-ai/issues/new?title=Commercial%20license%20request) without posting confidential details. Releases 0.3.2 and 0.3.3 retain their MIT terms.
+
+The editor, page conversation and preview modules adapt code from [WebObsidian by xnohat](https://github.com/xnohat/webobsidian), under the [original MIT terms](THIRD_PARTY_NOTICES). The build appends notices for bundled dependencies, including DOMPurify (Apache-2.0) and markdown-it (MIT), to the JavaScript file.

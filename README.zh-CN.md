@@ -2,7 +2,7 @@
 
 在 Obsidian 的 Markdown 编辑器里和模型对话，修改旧回复、保留双链，也可以让一个独立的悬浮助手帮你处理选区和多篇笔记。
 
-[下载最新版](https://github.com/nannyu/arcanote-ai/releases/latest) · [English](README.md) · [MIT 许可证](LICENSE)
+[下载最新版](https://github.com/nannyu/arcanote-ai/releases/latest) · [English](README.md) · [非商业使用免费](LICENSE) · [申请商业授权](https://github.com/nannyu/arcanote-ai/issues/new?title=Commercial%20license%20request)
 
 ![智能笔记](docs/note.png)
 
@@ -70,3 +70,11 @@ npm run build
 ```
 
 安装目录为 `dist/arcanote-ai/`。桌面集成测试使用临时仓库和本机模拟服务，手机测试使用 WebKit、真实 CodeMirror 和模拟 Obsidian 宿主。环境变量与执行方法见[英文说明](README.md#build-and-verify)。
+
+## 许可与署名
+
+本仓库公开源码，采用 [Arcanote AI 非商业许可证 1.0](LICENSE)。非商业用途可免费使用、修改和再分发，需保留许可及署名，分发修改版时需标明改动。营利企业内部业务使用、收费客户项目、商业产品集成和商业托管服务等须事先取得书面授权。个人自用时购买第三方 AI 服务本身不构成商用。
+
+请通过 [GitHub Issues 申请商业授权](https://github.com/nannyu/arcanote-ai/issues/new?title=Commercial%20license%20request)，只需简述用途，请勿公开机密信息。提交申请不代表已获授权。
+
+已发布的 0.3.2 和 0.3.3 仍按 MIT 许可使用。编辑器、页面对话和预览模块改编自 [xnohat 的 WebObsidian](https://github.com/xnohat/webobsidian)，保留[原始 MIT 声明](THIRD_PARTY_NOTICES)。打包依赖沿用各自许可证，声明随插件分发。
