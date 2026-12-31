@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { prepareDesktop } from "../src/agents.ts";
 
 test("mobile rejects desktop module initialization", async () => {
-  await assert.rejects(prepareDesktop({ isDesktopApp: false }));
+  await assert.rejects(prepareDesktop({ isDesktop: false }));
 });
 
 test("release metadata agrees and styles avoid expensive relational selectors", () => {

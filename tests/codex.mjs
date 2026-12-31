@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { prepareDesktop, AgentRuntime, binary } from "../src/agents.ts";
 
 globalThis.window = globalThis;
-await prepareDesktop({ isDesktopApp: true });
+await prepareDesktop({ isDesktop: true });
 const executable = binary("codex");
 assert(executable, "Install Codex CLI before running the optional integration test.");
 const root = mkdtempSync(join(tmpdir(), "arcanote-codex-test-"));

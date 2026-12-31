@@ -57,7 +57,7 @@ export default class ArcanoteAI extends Plugin {
   }
   pages!: SmartPages;
   async onload() {
-    if (Platform.isDesktopApp) await prepareDesktop(Platform);
+    if (Platform.isDesktop) await prepareDesktop(Platform);
     // Reuse the original vault namespace in place, including secret references.
     const hasData = (prefix: string) =>
       ["profiles", "chats", "ui-language", "floating"].some(
@@ -71,7 +71,7 @@ export default class ArcanoteAI extends Plugin {
     const stored: Profile[] =
       (this.app.loadLocalStorage(this.storagePrefix + "-profiles") as Profile[] | null) ?? [];
     this.profiles = stored.filter(
-      (p) => !p.agent || (Platform.isDesktopApp && Object.hasOwn(programs, p.agent.kind)),
+      (p) => !p.agent || (Platform.isDesktop && Object.hasOwn(programs, p.agent.kind)),
     );
     this.addSettingTab(new Settings(this));
     const open = () => {
@@ -153,7 +153,7 @@ export default class ArcanoteAI extends Plugin {
   async ask(id: string, messages: Message[], signal: AbortSignal, chat?: Hooks & { vault: boolean }) {
     const p = this.profile(id);
     if (p.agent) {
-      if (!Platform.isDesktopApp)
+      if (!Platform.isDesktop)
         throw Error(t("Desktop CLI unavailable on mobile.", "本机 CLI 仅在桌面版可用。"));
       const adapter = this.app.vault.adapter;
       let workspace: string | undefined;
@@ -258,8 +258,7 @@ class Settings extends PluginSettingTab {
         b.setButtonText(t("Remove", "移除")).onClick(() => {
           if (!confirm) {
             confirm = true;
-            if (typeof b.setDestructive === "function") b.setDestructive();
-            else b.buttonEl.addClass("mod-warning");
+            b.buttonEl.addClass("mod-warning");
             b.setButtonText(
               p.agent ? t("Remove agent", "移除 Agent") : t("Remove and clear key", "移除并清空密钥"),
             );
@@ -271,7 +270,7 @@ class Settings extends PluginSettingTab {
         });
       });
     }
-    if (Platform.isDesktopApp) agentSettings(root, z, () => this.draw(root));
+    if (Platform.isDesktop) agentSettings(root, z, () => this.draw(root));
     new Setting(root).setName(t("Add model", "添加模型")).setHeading();
     const form = root.createDiv({ cls: "sai-scroll-form" });
     const select = form.createEl("label", { text: t("Provider", "供应商") }).createEl("select");

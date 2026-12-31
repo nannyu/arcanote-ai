@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import manifest from "../manifest.json" with { type: "json" };
 import { t } from "./i18n";
 import type { Message } from "./model";
@@ -84,18 +85,20 @@ const incomplete = () =>
     ),
   );
 
-async function loadModules(Platform: { isDesktopApp: boolean }) {
-  if (!Platform.isDesktopApp) throw incomplete();
-  const [fs, path, os, child] = await Promise.all([
-    import("node:fs"),
-    import("node:path"),
-    import("node:os"),
-    import("node:child_process"),
-  ]);
-  return { fs, path, os, spawn: child.spawn };
+async function loadModules(Platform: { isDesktop: boolean }) {
+  if (Platform.isDesktop) {
+    const [fs, path, os, child] = await Promise.all([
+      import("node:fs"),
+      import("node:path"),
+      import("node:os"),
+      import("node:child_process"),
+    ]);
+    return { fs, path, os, spawn: child.spawn };
+  }
+  throw incomplete();
 }
 let modules: Awaited<ReturnType<typeof loadModules>> | undefined;
-export async function prepareDesktop(platform: { isDesktopApp: boolean }) {
+export async function prepareDesktop(platform: { isDesktop: boolean }) {
   modules ??= await loadModules(platform);
 }
 function desktop() {

@@ -456,7 +456,7 @@ export class Assistant extends Modal {
     };
     input.oninput = (e) => {
       const i = input.selectionStart;
-      if ((e as InputEvent).data === "@" && (i === 1 || /\s/.test(input.value[i - 2]))) {
+      if ("data" in e && e.data === "@" && (i === 1 || /\s/.test(input.value[i - 2]))) {
         input.setRangeText("", i - 1, i, "end");
         choose();
       }
