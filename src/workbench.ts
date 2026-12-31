@@ -1,12 +1,8 @@
 type Translate = (en: string, zh: string) => string;
 const local: Translate = (_, zh) => zh;
 export type Store = {
-  loadLocalStorage(key: string): any;
+  loadLocalStorage(key: string): unknown;
   saveLocalStorage(key: string, value: unknown): void;
-};
-export const browserStore: Store = {
-  loadLocalStorage: (key) => JSON.parse(localStorage.getItem(key) || "null"),
-  saveLocalStorage: (key, value) => localStorage.setItem(key, JSON.stringify(value)),
 };
 type Tab<T> = {
   id: string;
@@ -23,7 +19,7 @@ export class Chats<T> {
     readonly key: string,
   ) {
     try {
-      const saved = storage.loadLocalStorage(key);
+      const saved = storage.loadLocalStorage(key) as { rows?: Tab<T>[]; id?: string } | null;
       if (
         Array.isArray(saved?.rows) &&
         saved.rows.every(
@@ -31,7 +27,7 @@ export class Chats<T> {
         )
       ) {
         this.rows = saved.rows;
-        this.id = saved.id;
+        this.id = typeof saved.id === "string" ? saved.id : "";
       }
     } catch {
       this.rows = [];
@@ -74,9 +70,9 @@ export class Chats<T> {
   }
 }
 function el<K extends keyof HTMLElementTagNameMap>(root: HTMLElement, kind: K, text = "") {
-  const node = root.ownerDocument.createElement(kind);
+  const node = root.createEl(kind);
   node.textContent = text;
-  root.appendChild(node);
+
   return node;
 }
 function btn(root: HTMLElement, label: string, run: () => void) {
@@ -248,15 +244,22 @@ export function meter(storage: Store, prefix: string, model: string, t = local) 
   function read() {
     const now = new Date(),
       month = now.getFullYear() + "-" + (now.getMonth() + 1);
-    const saved = storage.loadLocalStorage(key);
+    const saved = storage.loadLocalStorage(key) as
+      (Usage & { month: string; rate: string[]; missing: number }) | null;
+    const count = (x: number) => (Number.isSafeInteger(x) && x >= 0 ? x : 0);
     return {
       month,
-      rate: saved?.rate ?? ["", "", ""],
-      ...(saved?.month === month ? saved : { input: 0, output: 0, missing: 0 }),
+      rate:
+        Array.isArray(saved?.rate) && saved.rate.every((x) => typeof x === "string")
+          ? saved.rate
+          : ["", "", ""],
+      ...(saved?.month === month
+        ? { input: count(saved.input), output: count(saved.output), missing: count(saved.missing) }
+        : { input: 0, output: 0, missing: 0 }),
     };
   }
   return {
-    record(u?: Usage) {
+    record(this: void, u?: Usage) {
       try {
         const r = read();
         if (

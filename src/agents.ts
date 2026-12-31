@@ -2,7 +2,6 @@ import manifest from "../manifest.json" with { type: "json" };
 import { t } from "./i18n";
 import type { Message } from "./model";
 import type { Usage } from "./workbench";
-import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
 export const programs = {
   codex: ["Codex", "codex", "app-server", "--listen", "stdio://"],
@@ -23,7 +22,52 @@ export type Hooks = {
   delta?: (text: string) => void;
   approve?: (details: string, signal: AbortSignal) => Promise<boolean>;
 };
-type Packet = Record<string, any>;
+type ConfigOption = {
+  category?: string;
+  id: string;
+  options?: { options?: { value: string }[]; value?: string }[];
+};
+type Reply = {
+  protocolVersion?: number;
+  sessionId?: string;
+  thread?: { id: string };
+  stopReason?: string;
+  usage?: { inputTokens: number; outputTokens: number };
+  configOptions?: ConfigOption[];
+  models?: { availableModels?: { modelId: string }[] };
+  data?: { hidden?: boolean; model?: string; id: string }[];
+};
+type Params = {
+  options?: { kind: string; optionId: string }[];
+  toolCall?: { title: string; rawInput: unknown };
+  command?: unknown;
+  reason?: unknown;
+  grantRoot?: unknown;
+  threadId?: string;
+  sessionId?: string;
+  delta?: string;
+  item?: { type: string };
+  tokenUsage?: { last?: Reply["usage"] };
+  turn?: { status: string };
+  update?: { sessionUpdate: string; content?: { type: string; text: string }; kind?: string };
+};
+type Packet = {
+  id?: string | number;
+  method?: string;
+  params?: Params;
+  error?: { code: number; message?: string };
+  type?: string;
+  subtype?: string;
+  is_error?: boolean;
+  result?: Reply | string;
+  message?: { content?: ({ type: "tool_use"; name: string } | { type: "text"; text: string })[] };
+  usage?: { input_tokens: number; output_tokens: number };
+};
+function parsePacket(line: string): Packet {
+  const parsed: unknown = JSON.parse(line);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw incomplete();
+  return parsed;
+}
 type Options = Hooks & {
   signal: AbortSignal;
   model: string;
@@ -40,12 +84,23 @@ const incomplete = () =>
     ),
   );
 
-// Resolve only desktop modules, and only after an explicit desktop action.
+async function loadModules(Platform: { isDesktopApp: boolean }) {
+  if (!Platform.isDesktopApp) throw incomplete();
+  const [fs, path, os, child] = await Promise.all([
+    import("node:fs"),
+    import("node:path"),
+    import("node:os"),
+    import("node:child_process"),
+  ]);
+  return { fs, path, os, spawn: child.spawn };
+}
+let modules: Awaited<ReturnType<typeof loadModules>> | undefined;
+export async function prepareDesktop(platform: { isDesktopApp: boolean }) {
+  modules ??= await loadModules(platform);
+}
 function desktop() {
-  const fs = require("node:fs") as typeof import("node:fs");
-  const path = require("node:path") as typeof import("node:path");
-  const os = require("node:os") as typeof import("node:os");
-  const { spawn } = require("node:child_process") as typeof import("node:child_process");
+  if (!modules) throw incomplete();
+  const { fs, path, os, spawn } = modules;
   const paths = [
     ...(process.env.PATH || "").split(path.delimiter),
     "/opt/homebrew/bin",
@@ -74,14 +129,12 @@ export function binary(kind: Program, value = "") {
   }
   return "";
 }
-const modelOption = (s: Packet) =>
-  s.configOptions?.find((c: Packet) => c.category === "model" || c.id === "model");
-function models(s: Packet): string[] {
+const modelOption = (s: Reply) =>
+  s.configOptions?.find((c) => c.category === "model" || c.id === "model");
+function models(s: Reply): string[] {
   const list =
-    s.models?.availableModels?.map((x: Packet) => x.modelId) ??
-    modelOption(s)
-      ?.options?.flatMap((x: Packet) => x.options ?? [x])
-      .map((x: Packet) => x.value) ??
+    s.models?.availableModels?.map((x) => x.modelId) ??
+    modelOption(s)?.options?.flatMap((x) => x.options?.map((opt) => opt.value) ?? [x.value]) ??
     [];
   return unique(list);
 }
@@ -95,7 +148,7 @@ function unique(values: unknown[]) {
           v !== "default" &&
           v.length <= 180 &&
           !!v.trim() &&
-          !/[\x00-\x1f]/.test(v),
+          ![...v].some((ch) => ch.charCodeAt(0) < 32),
       ),
     ),
   ].slice(0, 150);
@@ -125,13 +178,13 @@ function activity(name: string) {
 }
 
 class Channel {
-  private pending = new Map<number, { resolve: (x: Packet) => void; reject: (e: Error) => void }>();
+  private pending = new Map<number, { resolve: (x: Reply) => void; reject: (e: Error) => void }>();
   private seq = 0;
   private failure?: Error;
-  private proc: ChildProcessWithoutNullStreams;
+  private proc: ReturnType<ReturnType<typeof desktop>["spawn"]>;
   private temp = "";
   private closed = false;
-  private timer: ReturnType<typeof setTimeout>;
+  private timer: number;
   private ended = false;
   private count = 0;
   private bytes = 0;
@@ -155,15 +208,16 @@ class Channel {
       this.temp = cwd;
       this.cleanup = () => fs.rmSync(this.temp, { recursive: true, force: true, maxRetries: 2 });
     }
-    const child = (this.proc = spawn(exe, args, {
+    const child = spawn(exe, args, {
       cwd,
       shell: false,
       windowsHide: true,
       detached: process.platform !== "win32",
       env: { ...process.env, PATH: [path.dirname(exe), ...paths].join(path.delimiter) },
-    }));
+    });
+    this.proc = child;
     child.stderr.resume();
-    this.timer = setTimeout(() => this.stop(incomplete()), 45000);
+    this.timer = window.setTimeout(() => this.stop(incomplete()), 45000);
     child.on("error", () => this.stop(incomplete()));
     child.stdin.on("error", () => this.stop(incomplete()));
     child.on("close", (code) => {
@@ -191,13 +245,13 @@ class Channel {
           if (!line.trim()) continue;
           if (++this.count > 50000) throw incomplete();
           if (agent.kind === "claude" && args.includes("--version")) continue;
-          const m = JSON.parse(line),
-            cb = !m.method && this.pending.get(m.id);
-          if (cb) {
+          const m = parsePacket(line),
+            cb = !m.method && typeof m.id === "number" && this.pending.get(m.id);
+          if (cb && typeof m.id === "number") {
             this.pending.delete(m.id);
             if (m.error?.code === -32000 && /auth|sign in|login/i.test(m.error.message ?? ""))
               cb.reject(Error(t("Sign in to the CLI in a terminal first.", "请先在终端登录此 CLI。")));
-            else if (m.error || !m.result) cb.reject(incomplete());
+            else if (m.error || !m.result || typeof m.result !== "object") cb.reject(incomplete());
             else cb.resolve(m.result);
           } else this.onMessage(m);
         }
@@ -219,17 +273,20 @@ class Channel {
     return !this.closed;
   }
   timeout(ms: number) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.stop(Error(t("Agent timed out.", "Agent 请求超时。"))), ms);
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(
+      () => this.stop(Error(t("Agent timed out.", "Agent 请求超时。"))),
+      ms,
+    );
   }
-  send(packet: Packet) {
-    if (!this.closed) this.proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...packet }) + "\n");
+  send(packet: Record<string, unknown>) {
+    if (!this.closed) this.proc.stdin?.write(JSON.stringify({ jsonrpc: "2.0", ...packet }) + "\n");
   }
   input(text: string) {
-    this.proc.stdin.end(text);
+    this.proc.stdin?.end(text);
   }
-  rpc(method: string, params: Packet) {
-    return new Promise<Packet>((resolve, reject) => {
+  rpc(method: string, params: Record<string, unknown>) {
+    return new Promise<Reply>((resolve, reject) => {
       if (this.closed) return reject(this.failure || incomplete());
       const id = ++this.seq;
       this.pending.set(id, { resolve, reject });
@@ -239,7 +296,7 @@ class Channel {
   stop(error?: Error) {
     if (this.closed) return;
     this.closed = true;
-    clearTimeout(this.timer);
+    window.clearTimeout(this.timer);
     this.controller.abort();
     this.failure = error || incomplete();
     for (const cb of this.pending.values()) cb.reject(this.failure);
@@ -272,10 +329,12 @@ function launch(o: Options, extra: string[] = []) {
 async function permission(c: Channel, m: Packet, o: Options, id?: string) {
   const p = m.params ?? {},
     acp = m.method === "session/request_permission";
-  const option = acp && p.options?.find((x: Packet) => x.kind === "allow_once");
+  const option = acp && p.options?.find((x) => x.kind === "allow_once");
   const supported =
     option ||
-    ["item/fileChange/requestApproval", "item/commandExecution/requestApproval"].includes(m.method);
+    ["item/fileChange/requestApproval", "item/commandExecution/requestApproval"].includes(
+      m.method ?? "",
+    );
   const details = JSON.stringify(
     {
       tool: p.toolCall?.title ?? m.method,
@@ -300,13 +359,14 @@ async function permission(c: Channel, m: Packet, o: Options, id?: string) {
     c.send({
       id: m.id,
       result: {
-        outcome: yes ? { outcome: "selected", optionId: option.optionId } : { outcome: "cancelled" },
+        outcome:
+          yes && option ? { outcome: "selected", optionId: option.optionId } : { outcome: "cancelled" },
       },
     });
   else if (supported) c.send({ id: m.id, result: { decision: yes ? "accept" : "decline" } });
   else c.send({ id: m.id, error: { code: -32601, message: "Unsupported agent request" } });
 }
-async function initialize(c: Channel, kind: Program) {
+async function initialize(c: Channel, kind: Program): Promise<Reply> {
   if (kind === "codex") {
     await c.rpc("initialize", {
       clientInfo: { name: "arcanote_ai", title: "Arcanote AI", version: manifest.version },
@@ -342,7 +402,7 @@ export async function discover(agent: Agent, signal: AbortSignal) {
     const s = await initialize(c, agent.kind);
     if (agent.kind === "codex") {
       const list = await c.rpc("model/list", { limit: 100 });
-      return unique(list.data.filter((x: Packet) => !x.hidden).map((x: Packet) => x.model ?? x.id));
+      return unique((list.data ?? []).filter((x) => !x.hidden).map((x) => x.model ?? x.id));
     }
     return models(s);
   } finally {
@@ -445,7 +505,7 @@ export class AgentRuntime {
               }
             if (m.type === "result") {
               if (m.is_error || m.subtype !== "success") return reject(incomplete());
-              if (m.result) answer = m.result;
+              if (typeof m.result === "string") answer = m.result;
               counts = usage(m.usage?.input_tokens, m.usage?.output_tokens);
               result = true;
             }
@@ -461,10 +521,10 @@ export class AgentRuntime {
               return;
             }
             const p = m.params;
-            if (p?.threadId !== id) return;
-            if (m.method === "item/agentMessage/delta") delta(p.delta);
+            if (!p || p.threadId !== id) return;
+            if (m.method === "item/agentMessage/delta") delta(p.delta ?? "");
             if (m.method === "item/started" && p.item?.type !== "agentMessage")
-              o.progress?.(activity(p.item?.type));
+              o.progress?.(activity(p.item?.type ?? ""));
             if (m.method === "thread/tokenUsage/updated") {
               const u = p.tokenUsage?.last;
               const next = usage(u?.inputTokens, u?.outputTokens);
@@ -488,7 +548,7 @@ export class AgentRuntime {
             void permission(c, m, o, id);
             return;
           }
-          if (m.method !== "session/update" || m.params?.sessionId !== id) return;
+          if (m.method !== "session/update" || !m.params?.update || m.params.sessionId !== id) return;
           const u = m.params.update;
           if (u.sessionUpdate === "agent_message_chunk" && u.content?.type === "text")
             delta(u.content.text);

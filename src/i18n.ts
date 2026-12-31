@@ -27,7 +27,7 @@ export class InterfaceLanguage {
     this.key = key + "-ui-language";
   }
   start(changed: () => void) {
-    const value = this.plugin.app.loadLocalStorage(this.key);
+    const value: unknown = this.plugin.app.loadLocalStorage(this.key);
     this.choice = value === "zh" || value === "en" ? value : "auto";
     this.apply();
     this.plugin.registerDomEvent(window, "languagechange", () => {
@@ -66,7 +66,7 @@ export class InterfaceLanguage {
     const label = root.createEl("label", { cls: "sai-interface-language" });
     this.visible = { root: label, redraw };
     const title = t("Interface language", "界面语言");
-    label.createEl("span", { text: title });
+    label.createSpan({ text: title });
     const select = label.createEl("select");
     select.ariaLabel = title;
     select.createEl("option", { value: "auto", text: t("Follow system", "跟随系统") });

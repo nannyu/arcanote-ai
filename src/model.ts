@@ -99,12 +99,12 @@ export async function complete(
   const body = JSON.stringify({ model, messages, stream: false });
   const stopped = () => Error(t("Stopped.", "已停止。"));
   if (signal.aborted) throw stopped();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   let abort: () => void = () => {};
   const interrupt = new Promise<never>((_, reject) => {
     abort = () => reject(stopped());
     signal.addEventListener("abort", abort, { once: true });
-    timer = setTimeout(() => reject(Error(t("Request timed out.", "请求超时。"))), timeout);
+    timer = window.setTimeout(() => reject(Error(t("Request timed out.", "请求超时。"))), timeout);
   });
   try {
     const request = Promise.resolve()
@@ -136,7 +136,10 @@ export async function complete(
     if (response.text.length > 2000000) throw invalid();
     let choice, usage;
     try {
-      const data = JSON.parse(response.text);
+      const data = JSON.parse(response.text) as {
+        choices?: { finish_reason?: string; message?: { content?: unknown } }[];
+        usage?: { prompt_tokens: number; completion_tokens: number };
+      };
       choice = data?.choices?.[0];
       usage = data?.usage;
     } catch {
@@ -154,7 +157,7 @@ export async function complete(
     record?.(usage ? { input: usage.prompt_tokens, output: usage.completion_tokens } : undefined);
     return answer.trim();
   } finally {
-    clearTimeout(timer);
+    window.clearTimeout(timer);
     signal.removeEventListener("abort", abort);
   }
 }

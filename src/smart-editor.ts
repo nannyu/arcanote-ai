@@ -7,7 +7,7 @@ import { noteFooter, turnMarker } from "./smartNote";
 
 const md = new MarkdownIt({ html: false, breaks: true }).disable("image");
 function example(language: string, source: string) {
-  const frame = document.createElement("iframe");
+  const frame = createEl("iframe");
   frame.className = "sai-scroll-preview";
   frame.title = language.toUpperCase() + t(" preview", " 预览");
   if (
@@ -44,7 +44,7 @@ export function scrollEditor() {
     }
     toDOM() {
       if (this.source !== undefined) return example(this.label, this.source);
-      const el = document.createElement("span");
+      const el = createSpan();
       el.className = "sai-scroll-rule";
       el.textContent = this.label;
       return el;

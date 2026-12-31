@@ -1,4 +1,4 @@
-import { AgentRuntime, programs, type Hooks } from "./agents";
+import { prepareDesktop, AgentRuntime, programs, type Hooks } from "./agents";
 import { agentSettings } from "./agent-ui";
 import {
   Plugin,
@@ -15,7 +15,15 @@ import { Floating } from "./floating";
 import { SmartPages } from "./smart";
 import { meter, Chats } from "./workbench";
 import { Assistant, type Session, editSelection } from "./assistant";
-import { complete, endpoints, label, normalizeBase, modelName, type Profile, type Message } from "./model";
+import {
+  complete,
+  endpoints,
+  label,
+  normalizeBase,
+  modelName,
+  type Profile,
+  type Message,
+} from "./model";
 import { notify } from "./ui";
 import type { SmartSettings } from "./smartNote";
 
@@ -48,7 +56,8 @@ export default class ArcanoteAI extends Plugin {
     );
   }
   pages!: SmartPages;
-  onload() {
+  async onload() {
+    if (Platform.isDesktopApp) await prepareDesktop(Platform);
     // Reuse the original vault namespace in place, including secret references.
     const hasData = (prefix: string) =>
       ["profiles", "chats", "ui-language", "floating"].some(
@@ -59,7 +68,8 @@ export default class ArcanoteAI extends Plugin {
     this.uiLanguage.start(() => this.refreshLanguage());
     this.active = true;
     this.tabs = new Chats(this.app, this.storagePrefix + "-chats");
-    const stored: Profile[] = this.app.loadLocalStorage(this.storagePrefix + "-profiles") ?? [];
+    const stored: Profile[] =
+      (this.app.loadLocalStorage(this.storagePrefix + "-profiles") as Profile[] | null) ?? [];
     this.profiles = stored.filter(
       (p) => !p.agent || (Platform.isDesktopApp && Object.hasOwn(programs, p.agent.kind)),
     );
@@ -120,8 +130,9 @@ export default class ArcanoteAI extends Plugin {
   page(id: string): SmartSettings | null {
     return id === "new"
       ? this.defaults()
-      : (this.app.loadLocalStorage("arcanote-ai-page-" + id) ??
-          this.app.loadLocalStorage("scroll-ai-page-" + id));
+      : ((this.app.loadLocalStorage("arcanote-ai-page-" + id) ??
+          this.app.loadLocalStorage("scroll-ai-page-" + id) ??
+          null) as SmartSettings | null);
   }
   savePage(value: SmartSettings) {
     const id = crypto.randomUUID();
@@ -189,14 +200,30 @@ class Settings extends PluginSettingTab {
   hide() {
     this.pluginRef.probe?.abort();
   }
+  getSettingDefinitions(): import("obsidian").SettingDefinitionItem[] {
+    return [
+      {
+        name: t("Models and assistant", "模型与助手"),
+        aliases: ["Agent", "AI", "Language", "语言", "悬浮助手"],
+        render: (setting) => {
+          const host = setting.settingEl;
+          host.empty();
+          host.addClass("sai-preferences");
+          this.draw(host.createDiv());
+        },
+      },
+    ];
+  }
   display() {
-    const root = this.containerEl,
-      z = this.pluginRef;
+    this.draw(this.containerEl);
+  }
+  private draw(root: HTMLElement) {
+    const z = this.pluginRef;
     root.empty();
     z.probe?.abort();
     z.uiLanguage.setting(root, () => {
       z.refreshLanguage();
-      this.display();
+      this.draw(root);
     });
     new Setting(root)
       .setName(t("Floating assistant", "悬浮助手"))
@@ -205,7 +232,7 @@ class Settings extends PluginSettingTab {
       .addButton((b) =>
         b.setButtonText(t("Reset", "重置")).onClick(() => {
           z.fab.reset();
-          this.display();
+          this.draw(root);
         }),
       );
     new Setting(root).setName(t("Models on this device", "本机模型")).setHeading();
@@ -223,7 +250,7 @@ class Settings extends PluginSettingTab {
         row.addButton((b) =>
           b.setButtonText(t("Make default", "设为默认")).onClick(() => {
             z.setProfiles([p, ...z.profiles.filter((q) => q !== p)]);
-            this.display();
+            this.draw(root);
           }),
         );
       row.addButton((b) => {
@@ -231,18 +258,20 @@ class Settings extends PluginSettingTab {
         b.setButtonText(t("Remove", "移除")).onClick(() => {
           if (!confirm) {
             confirm = true;
-            b.setWarning().setButtonText(
+            if (typeof b.setDestructive === "function") b.setDestructive();
+            else b.buttonEl.addClass("mod-warning");
+            b.setButtonText(
               p.agent ? t("Remove agent", "移除 Agent") : t("Remove and clear key", "移除并清空密钥"),
             );
             return;
           }
           if (p.keyed) this.app.secretStorage.setSecret(z.secretKey(p.id), "");
           z.setProfiles(z.profiles.filter((q) => q !== p));
-          this.display();
+          this.draw(root);
         });
       });
     }
-    if (Platform.isDesktopApp) agentSettings(root, z, () => this.display());
+    if (Platform.isDesktopApp) agentSettings(root, z, () => this.draw(root));
     new Setting(root).setName(t("Add model", "添加模型")).setHeading();
     const form = root.createDiv({ cls: "sai-scroll-form" });
     const select = form.createEl("label", { text: t("Provider", "供应商") }).createEl("select");
@@ -291,7 +320,7 @@ class Settings extends PluginSettingTab {
         if (p.keyed) this.app.secretStorage.setSecret(z.secretKey(p.id), key.value.trim());
         z.setProfiles([...z.profiles, p]);
         key.value = "";
-        this.display();
+        this.draw(root);
         new Notice(label(p));
       } catch (e) {
         notify(e);

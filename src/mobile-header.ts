@@ -15,5 +15,6 @@ export function mobileHeader(modal: Modal) {
     e.stopPropagation();
     modal.close();
   };
+  modal.modalEl.parentElement?.closest(".modal-container")?.classList.add("sai-header-container");
   modal.modalEl.addClass("sai-mobile-header");
 }

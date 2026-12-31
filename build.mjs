@@ -1,12 +1,12 @@
 import { build } from "esbuild";
 import { mkdirSync, copyFileSync, readFileSync, appendFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-const { id, version } = JSON.parse(readFileSync("manifest.json"));
+const { id } = JSON.parse(readFileSync("manifest.json"));
 const folder = "dist/" + id;
 mkdirSync(folder, { recursive: true });
 const result = await build({
   entryPoints: ["src/main.ts"],
   bundle: true,
+  supported: { "dynamic-import": false },
   format: "cjs",
   platform: "browser",
   target: "es2021",
@@ -25,13 +25,4 @@ for (const name of modules) {
   appendFileSync(folder + "/main.js", "\n/* " + name + "\n" + text.replaceAll("*/", "* /") + "\n*/\n");
 }
 for (const file of ["manifest.json", "styles.css"]) copyFileSync(file, folder + "/" + file);
-execFileSync(
-  "zip",
-  [
-    "-X",
-    "-q",
-    id + "-" + version + ".zip",
-    ...["main.js", "manifest.json", "styles.css"].map((f) => id + "/" + f),
-  ],
-  { cwd: "dist" },
-);
+copyFileSync(folder + "/main.js", "main.js");

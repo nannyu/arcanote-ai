@@ -31,21 +31,21 @@ body button.sai-fab {
   pointer-events: none;
 }
 body .sai-fab[hidden],
-body:has(.modal-container) .sai-fab {
+.sai-fab.sai-under-modal {
   display: none;
 }
-body.is-mobile .modal-container:has(> .sai-mobile-header),
+body.is-mobile .modal-container.sai-header-container,
 body.is-mobile > .modal.sai-mobile-header {
   --sai-safe-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
 }
 @media (orientation: portrait) {
   /* Some iOS web views expose zero insets even under the status bar. */
-  body.is-ios.is-phone .modal-container:has(> .sai-mobile-header),
+  body.is-ios.is-phone .modal-container.sai-header-container,
   body.is-ios.is-phone > .modal.sai-mobile-header {
     --sai-safe-top: max(62px, var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
   }
 }
-body.is-mobile .modal-container:has(> .sai-mobile-header) {
+body.is-mobile .modal-container.sai-header-container {
   padding-top: var(--sai-safe-top);
 }
 body.is-mobile > .modal.sai-mobile-header {
@@ -160,7 +160,7 @@ body.is-mobile .sai-mobile-header button.sai-close:active {
   text-overflow: ellipsis;
 }
 /* Keep the editor in flow, including its last line, above the mobile controls. */
-.sai-scroll-page:has(> .sai-scroll-dock) > .view-content {
+.sai-scroll-page.sai-docked > .view-content {
   flex: 1 1 0;
   min-height: 0;
 }
@@ -183,8 +183,7 @@ body.is-mobile .sai-mobile-header button.sai-close:active {
   background: var(--background-primary);
   z-index: 1;
 }
-body:has(.mobile-toolbar:not(.is-hidden, [hidden])) .sai-scroll-dock,
-.sai-scroll-page:has(.cm-scroller.mod-toolbar-inset) > .sai-scroll-dock {
+.sai-scroll-dock.sai-with-tools {
   --sai-tools: var(--mobile-toolbar-height, 44px);
 }
 body.is-ios .sai-scroll-dock {
@@ -412,7 +411,7 @@ body.is-mobile .modal.sai-assistant {
 .ai-review section button{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:left;margin-top:5px}
 @media(max-width:540px){.ai-review label{flex-wrap:wrap}.ai-review input{width:100%}}
 
-body.is-mobile .modal-container:has(> .sai-assistant) {
+body.is-mobile .modal-container.sai-chat-container {
   align-items: flex-start;
   padding-top: var(--safe-area-inset-top, 0px);
 }
@@ -452,3 +451,5 @@ body.is-mobile.is-native-sheet > .modal.sai-assistant {
   font-size: var(--font-ui-medium);
 }
 .sai-interface-language select { max-width: 100%; }
+
+.setting-item.sai-preferences { display:block; padding:0; border:0; }

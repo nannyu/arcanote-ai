@@ -6,7 +6,14 @@ const initial: Prefs = { enabled: true, left: false, y: 1 };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export class Floating {
-  private button = document.createElement("button");
+  private button = createEl("button");
+  private modals = new MutationObserver(() => this.syncModal());
+  private syncModal() {
+    this.button.classList.toggle(
+      "sai-under-modal",
+      !!this.button.ownerDocument.querySelector(".modal-container"),
+    );
+  }
   private prefs: Prefs;
   private drag?: { pointer: number; x: number; y: number; dx: number; dy: number; moved: boolean };
   private ignoreUntil = 0;
@@ -22,7 +29,12 @@ export class Floating {
     open: () => void,
     private readonly key: string,
   ) {
-    this.prefs = { ...initial, ...app.loadLocalStorage(key) };
+    const prefs = app.loadLocalStorage(key) as Partial<Prefs> | null;
+    this.prefs = {
+      enabled: typeof prefs?.enabled === "boolean" ? prefs.enabled : initial.enabled,
+      left: prefs?.left === true,
+      y: typeof prefs?.y === "number" && Number.isFinite(prefs.y) ? clamp(prefs.y, 0, 1) : initial.y,
+    };
     const b = this.button;
     b.className = "sai-fab";
     b.type = "button";
@@ -75,7 +87,9 @@ export class Floating {
       e.stopPropagation();
       if (Date.now() >= this.ignoreUntil) open();
     };
-    document.body.append(b);
+    b.ownerDocument.body.append(b);
+    this.modals.observe(b.ownerDocument.body, { childList: true });
+    this.syncModal();
     window.addEventListener("resize", this.schedule);
     window.visualViewport?.addEventListener("resize", this.schedule);
     window.visualViewport?.addEventListener("scroll", this.schedule);
@@ -92,7 +106,7 @@ export class Floating {
     const minX = x + 12 + inset("left"),
       minY = y + 60 + inset("top");
     const maxX = Math.max(minX, x + w - 60 - inset("right"));
-    const dock = document.querySelector(".sai-scroll-dock")?.getBoundingClientRect();
+    const dock = this.button.ownerDocument.querySelector(".sai-scroll-dock")?.getBoundingClientRect();
     const maxY = Math.min(y + h - 128 - inset("bottom"), dock?.height ? dock.top - 60 : Infinity);
     return { minX, minY, maxX, maxY };
   }
@@ -101,7 +115,7 @@ export class Floating {
   }
   private schedule = () => {
     if (!this.frame)
-      this.frame = requestAnimationFrame(() => {
+      this.frame = window.requestAnimationFrame(() => {
         this.frame = 0;
         this.layout();
       });
@@ -123,7 +137,8 @@ export class Floating {
     this.save({ ...initial });
   }
   destroy() {
-    cancelAnimationFrame(this.frame);
+    this.modals.disconnect();
+    window.cancelAnimationFrame(this.frame);
     window.removeEventListener("resize", this.schedule);
     window.visualViewport?.removeEventListener("resize", this.schedule);
     window.visualViewport?.removeEventListener("scroll", this.schedule);

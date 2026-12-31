@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { complete, normalizeBase, noteMessages, endpoints } from "../src/model.ts";
+globalThis.window = globalThis;
 const model = { id: "x", model: "tiny", base: endpoints.Ollama, keyed: true };
 const messages = noteMessages("writer", "be brief", "reply", "hello", "note");
 const send = (

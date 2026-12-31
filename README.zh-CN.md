@@ -10,7 +10,7 @@
 
 在 **设置 → Arcanote AI → 界面语言** 中选择「跟随系统」「简体中文」或「English」。默认跟随系统，中文环境显示简体中文，其他环境显示英文。切换后立即生效，选择仅保存在本机当前仓库，笔记和对话内容保持原样。
 
-1. 使用 Obsidian 1.11.4 或以上版本。将发布附件 `arcanote-ai-<版本号>.zip` 解压到目标仓库的 `.obsidian/plugins/` 下。检查 `arcanote-ai` 目录中直接包含 `main.js`、`manifest.json` 和 `styles.css`，重启 Obsidian，在第三方插件中启用 Arcanote AI · 秘页。
+1. 使用 Obsidian 1.11.4 或以上版本。将同一 GitHub 版本的三个发布附件下载到目标仓库的 `.obsidian/plugins/arcanote-ai/` 下。检查 `arcanote-ai` 目录中直接包含 `main.js`、`manifest.json` 和 `styles.css`，重启 Obsidian，在第三方插件中启用 Arcanote AI · 秘页。
 2. 桌面端可按下节添加本机 Agent。使用 API 时，打开 **设置 → Arcanote AI → 添加模型**。选择供应商，核对 API 基础地址，填写你有权限使用的完整模型 ID 和密钥，点击「保存模型」。第一个模型自动成为默认模型。可添加多个模型。
 3. 点悬浮星形按钮或运行「打开 AI 助手」。打开前选中文字会自动附加选区。点「当前笔记」添加全文，或在空格后输入 `@` 按路径挑选笔记。点击标签移除不需要的引用。
 4. 输入问题后点「发送」，也可按 ⌘ Enter 或 Ctrl Enter。点击回答下方的「插入光标处」会在原光标或选区后插入回答，保留原文。如果期间笔记已变更，使用「复制」或重新打开助手。
@@ -22,6 +22,10 @@
 ### 从 Scroll AI 升级
 
 先停用 Scroll AI，保留旧目录作为备份。将新版安装到 `.obsidian/plugins/arcanote-ai/` 并启用「Arcanote AI」。同一设备、同一仓库会沿用原有模型配置、密钥引用、页面设置、对话和语言偏好。新版兼容两代智能笔记标记，打开旧笔记不会改写内容。自定义快捷键需在新插件名下重新绑定。
+
+## 权限说明
+
+笔记选择器会列出当前仓库的 Markdown 文件。复制按钮只将所选回复写入系统剪贴板，不读取剪贴板内容。桌面 CLI 配置会访问文件系统，以你的操作系统权限启动本地进程。API 配置无需这两项能力。
 
 ## 本机 CLI Agent（桌面版）
 
@@ -56,10 +60,11 @@
 
 ## 从源码构建
 
-准备 Node.js 24、npm 和 zip，在源码根目录运行下列命令。
+准备 Node.js 24 和 npm，在源码根目录运行下列命令。
 
 ```sh
 npm ci
+npm run lint
 npm test
 npm run build
 ```

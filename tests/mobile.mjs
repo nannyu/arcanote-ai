@@ -72,6 +72,9 @@ try {
         this.textContent = t;
       },
     });
+    window.createEl = (tag) => document.createElement(tag);
+    window.createDiv = () => document.createElement("div");
+    window.createSpan = () => document.createElement("span");
     const icons = {},
       commands = (window.commands = {}),
       events = (window.events = {});

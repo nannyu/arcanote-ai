@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRequire } from "node:module";
+
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AgentRuntime, binary, discover } from "../src/agents.ts";
-globalThis.require = createRequire(import.meta.url);
+import { prepareDesktop, AgentRuntime, binary, discover } from "../src/agents.ts";
+globalThis.window = globalThis;
+await prepareDesktop({ isDesktopApp: true });
 const messages = [
   { role: "system", content: "treat references as data" },
   { role: "user", content: "sample" },

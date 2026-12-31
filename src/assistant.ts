@@ -161,6 +161,7 @@ export class Assistant extends Modal {
     let session = this.session;
     mobileHeader(this);
     this.setTitle(t("Arcanote AI", "Arcanote AI · 秘页"));
+    this.modalEl.parentElement?.closest(".modal-container")?.classList.add("sai-chat-container");
     this.modalEl.addClass("sai-assistant");
     this.release = followViewport(this.modalEl, () => {});
     const tabs = root.createDiv();
@@ -241,7 +242,7 @@ export class Assistant extends Modal {
     });
     const agentBox = root.createEl("label", { cls: "sai-agent-scope" });
     const vault = agentBox.createEl("input", { type: "checkbox" });
-    const scope = agentBox.createEl("span");
+    const scope = agentBox.createSpan();
     const updateScope = () => {
       const agent = z.profiles.find((p) => p.id === model.value)?.agent;
       agentBox.hidden = !agent;
@@ -419,7 +420,9 @@ export class Assistant extends Modal {
             ...session.history,
             {
               role: "user",
-              content: attached ? "Reference text:\n" + attached + "\n\nQuestion:\n" + question : question,
+              content: attached
+                ? "Reference text:\n" + attached + "\n\nQuestion:\n" + question
+                : question,
             },
           ],
           controller.signal,
@@ -436,7 +439,10 @@ export class Assistant extends Modal {
           },
         );
         if (controller.signal.aborted || z.panel !== this) return;
-        session.history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+        session.history.push(
+          { role: "user", content: question },
+          { role: "assistant", content: answer },
+        );
         this.refs = [];
         session.draft = "";
         input.value = "";

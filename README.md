@@ -10,7 +10,7 @@ Chat about a selection or a few notes. Turn a Markdown page into an editable con
 
 Under **Settings → Arcanote AI → Interface language**, choose **Follow system** (default), **简体中文** or **English**. Chinese system locales use Simplified Chinese. Other locales use English. Changes take effect immediately and are saved on this device for the current vault. Switching languages keeps your notes and chat history intact.
 
-1. Use Obsidian 1.11.4 or later. For a manual install, unpack the `arcanote-ai-<version>.zip` release asset into your vault's `.obsidian/plugins/` folder. Check that `arcanote-ai/main.js`, `arcanote-ai/manifest.json` and `arcanote-ai/styles.css` sit one directory below it. Restart Obsidian and enable Arcanote AI under Community plugins.
+1. Use Obsidian 1.11.4 or later. For a manual install, download the three files from the same GitHub release into your vault's `.obsidian/plugins/arcanote-ai/` folder. Check that `arcanote-ai/main.js`, `arcanote-ai/manifest.json` and `arcanote-ai/styles.css` sit one directory below it. Restart Obsidian and enable Arcanote AI under Community plugins.
 2. On desktop you can add a local agent as described below. For an API connection, open **Settings → Arcanote AI → Add model**. Pick a provider, check the base URL and type an exact model ID from your provider or local model list. Enter your API key if required. Save. The first model becomes the default.
 3. Open **Arcanote AI → Open AI assistant** from the command palette or tap the floating star. Select a passage before opening to attach it. Type `@` at the start of a word to pick a note by path, or tap **Current note**. Remove unwanted chips before sending.
 4. Choose **Insert at cursor** on a reply to add it after the original selection or at the cursor. This leaves the selection intact. If the note changes, reopen the assistant or copy the answer.
@@ -18,6 +18,10 @@ Under **Settings → Arcanote AI → Interface language**, choose **Follow syste
 ### Upgrading from Scroll AI
 
 Disable Scroll AI before enabling Arcanote AI. Install the new folder as `.obsidian/plugins/arcanote-ai/` and keep the old folder as a backup. On the same device and vault, the plugin reuses existing profiles, key references, page settings, conversations and language preferences. It reads both generations of Markdown markers. Opening a note does not rewrite it. Reassign any custom hotkeys under the new plugin name.
+
+## Permissions
+
+The note picker lists Markdown files in the current vault. Copy writes the selected reply to the system clipboard. It never reads clipboard contents. Desktop CLI profiles use filesystem access and launch a local process with your operating system permissions. API profiles require neither capability.
 
 ## Desktop CLI agents
 
@@ -68,15 +72,16 @@ API profiles use non-streaming Chat Completions with text messages. The plugin a
 
 ## Build and verify
 
-Use Node.js 24, npm and the `zip` executable on PATH. No parent project or private dependencies are required.
+Use Node.js 24 and npm. No parent project or private dependencies are required.
 
 ```sh
 npm ci
+npm run lint
 npm test
 npm run build
 ```
 
-The installable folder, ZIP and three GitHub release files are in `dist/` and `dist/arcanote-ai/`. For the optional integration tests use a local Obsidian desktop executable and Playwright WebKit.
+The three release files are in `dist/arcanote-ai/`. For the optional integration tests use a local Obsidian desktop executable and Playwright WebKit.
 
 ```sh
 npm run test:desktop

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
+
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AgentRuntime, binary } from "../src/agents.ts";
+import { prepareDesktop, AgentRuntime, binary } from "../src/agents.ts";
 
-globalThis.require = createRequire(import.meta.url);
+globalThis.window = globalThis;
+await prepareDesktop({ isDesktopApp: true });
 const executable = binary("codex");
 assert(executable, "Install Codex CLI before running the optional integration test.");
 const root = mkdtempSync(join(tmpdir(), "arcanote-codex-test-"));

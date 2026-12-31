@@ -50,7 +50,7 @@ export function agentSettings(root: HTMLElement, z: ArcanoteAI, refresh: () => v
     try {
       const a = agent(),
         m = model.value.trim() || "default";
-      if (!/^[a-zA-Z0-9][a-zA-Z0-9_/.:@+\-]{0,179}$/.test(m))
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_/.:@+-]{0,179}$/.test(m))
         throw Error(t("Check the model ID.", "请检查模型 ID。"));
       if (
         z.profiles.some(

@@ -52,10 +52,7 @@ class PageSettings extends Modal {
       });
     if (!this.z.profiles.length) {
       root.createEl("p", {
-        text: t(
-          "Add a model in Settings → Arcanote AI.",
-          "请先在设置 → Arcanote AI 添加模型。",
-        ),
+        text: t("Add a model in Settings → Arcanote AI.", "请先在设置 → Arcanote AI 添加模型。"),
       });
       return;
     }
@@ -147,7 +144,12 @@ export class SmartPages {
         )
           return;
         const v = this.view;
-        if (!v || v.getMode() !== "source" || ws.getActiveViewOfType(MarkdownView) !== v || !cm(v).hasFocus)
+        if (
+          !v ||
+          v.getMode() !== "source" ||
+          ws.getActiveViewOfType(MarkdownView) !== v ||
+          !cm(v).hasFocus
+        )
           return;
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -320,6 +322,20 @@ export class SmartPages {
   }
   private dock(v: MarkdownView, bar: HTMLElement) {
     bar.addClass("sai-scroll-dock");
+    v.containerEl.addClass("sai-docked");
+    const tools = () =>
+      bar.classList.toggle(
+        "sai-with-tools",
+        !!(
+          v.containerEl.ownerDocument.querySelector(".mobile-toolbar:not(.is-hidden, [hidden])") ||
+          v.containerEl.querySelector(".cm-scroller.mod-toolbar-inset")
+        ),
+      );
+    const controls = new MutationObserver(tools);
+    controls.observe(v.containerEl.ownerDocument.body, { childList: true });
+    for (const target of v.containerEl.ownerDocument.querySelectorAll(".mobile-toolbar, .cm-scroller"))
+      controls.observe(target, { attributes: true, attributeFilter: ["class", "hidden"] });
+    tools();
     v.contentEl.after(bar);
     const layout = () => {
       // Deduct space already reserved by a resized leaf or a non-floating navbar.
@@ -332,6 +348,8 @@ export class SmartPages {
     observer.observe(v.containerEl);
     observer.observe(v.contentEl);
     this.undock = () => {
+      controls.disconnect();
+      v.containerEl.removeClass("sai-docked");
       observer.disconnect();
       unfollow();
       this.z.fab?.layout();
@@ -383,30 +401,34 @@ export class SmartPages {
       this.bar.title = target;
       if (!this.stop) this.bar.querySelector("small")?.setText(target);
     }
-    if (this.view === v && this.path === v.file.path && this.mode === mode && this.bar?.isConnected) return;
+    if (this.view === v && this.path === v.file.path && this.mode === mode && this.bar?.isConnected)
+      return;
     this.detach();
     this.view = v;
     this.path = v.file.path;
     this.mode = mode;
     v.containerEl.addClass("sai-scroll-page");
-    const bar = (this.bar = document.createElement("div"));
+    const bar = (this.bar = createDiv());
     bar.className = "sai-scroll-bar";
     if (Platform.isMobile) this.dock(v, bar);
     else v.contentEl.before(bar);
     const settings = button(bar, "", () => this.configure(v));
     settings.ariaLabel = settings.title = settingsTitle();
     setIcon(settings, glyph);
-    settings.createEl("span", { text: smartTitle() });
+    settings.createSpan({ text: smartTitle() });
     if (mode === "preview") {
-      button(bar, t("Edit", "编辑"), () =>
-        act(async () => {
-          const state = v.leaf.getViewState();
-          await v.leaf.setViewState({
-            ...state,
-            state: { ...state.state, mode: "source", source: false },
-          });
-          this.refresh();
-        }),
+      button(
+        bar,
+        t("Edit", "编辑"),
+        () =>
+          void act(async () => {
+            const state = v.leaf.getViewState();
+            await v.leaf.setViewState({
+              ...state,
+              state: { ...state.state, mode: "source", source: false },
+            });
+            this.refresh();
+          }),
       );
       return;
     }

@@ -1,7 +1,7 @@
 {
   "id": "arcanote-ai",
   "name": "Arcanote AI",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "minAppVersion": "1.11.4",
   "description": "Chat with selected notes, preview rewrites, and turn Markdown pages into editable AI conversations with per-note instructions and rolling summaries.",
   "author": "Arcanote AI contributors",
